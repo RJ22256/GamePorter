@@ -1,0 +1,49 @@
+// The "template" game app. GamePorter never installs this APK as-is: it copies it,
+// renames the package, sets the label and icon, adds assets/game.json, re-signs it
+// and installs the result as a brand new app for one specific game.
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.gameporter.stub'
+    compileSdk 35
+
+    defaultConfig {
+        // Placeholder. GamePorter replaces every string that starts with this
+        // inside the binary AndroidManifest.xml (see factory/AxmlPatcher.java).
+        applicationId 'com.gameporter.template'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            // Keep the icon PNGs byte-for-byte so their "GamePorter" marker survives.
+            crunchPngs false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    dependenciesInfo {
+        includeInApk false
+        includeInBundle false
+    }
+}
+
+// Deliberately no dependencies (no AndroidX). Libraries like androidx.core add
+// providers/permissions named after the package, which would clash when two
+// generated game apps are installed side by side.
