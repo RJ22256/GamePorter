@@ -37,7 +37,7 @@ import java.util.Iterator;
 
 /**
  * The only screen of a generated game app. It hands the game over to the Wine engine
- * (Winlator Cmod) and stays invisibly behind it.
+ * (Winlator Mali or Cmod, both Winlator forks) and stays invisibly behind it.
  *
  * Cmod launches games from a ".desktop" shortcut file, the same way front-ends such as
  * ES-DE and Pegasus do. This activity writes that file into Download/GamePorter/ (via
@@ -131,6 +131,10 @@ public class LaunchActivity extends Activity {
             showMessage("Couldn't open the engine",
                     "The engine app is installed but refused the launch. Check the engine settings in GamePorter.\n\n" + e);
         }
+    }
+
+    private String engineName() {
+        return config.optString("engineName", "the engine");
     }
 
     private String enginePackage() {
@@ -272,8 +276,8 @@ public class LaunchActivity extends Activity {
 
         TextView text = new TextView(this);
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        text.setText("Winlator Cmod opened and closed again. It does that without a message when:\n\n"
-                + "1. It has no container number " + container + ". Open Cmod, check the number of the container "
+        text.setText(engineName() + " opened and closed again. It does that without a message when:\n\n"
+                + "1. It has no container number " + container + ". Open it, check the number of the container "
                 + "you play in (new containers are named like \"Container-1\"), and set it here.\n\n"
                 + "2. It can't read your Download folder. Give it \"All files access\".\n\n"
                 + "3. It hasn't finished its first-time setup. Open it once and wait for its main screen.\n\n"
@@ -290,12 +294,12 @@ public class LaunchActivity extends Activity {
                 .setNegativeButton("Close", (x, w) -> finish())
                 .create();
 
-        box.addView(actionButton("Allow Cmod all files access", v -> openAllFilesAccess(engine)));
+        box.addView(actionButton("Allow it all files access", v -> openAllFilesAccess(engine)));
         box.addView(actionButton("Change container number (now " + container + ")", v -> {
             d.dismiss();
             askContainerNumber();
         }));
-        box.addView(actionButton("Open Winlator Cmod", v -> {
+        box.addView(actionButton("Open " + engineName(), v -> {
             Intent i = getPackageManager().getLaunchIntentForPackage(engine);
             if (i != null) startActivity(i);
         }));
@@ -314,7 +318,7 @@ public class LaunchActivity extends Activity {
         box.addView(field, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         dialogOpen = true;
         dialog().setTitle("Container number")
-                .setMessage("The number of the Winlator Cmod container this game should use.")
+                .setMessage("The number of the " + engineName() + " container this game should use.")
                 .setView(box)
                 .setPositiveButton("Save & start", (x, w) -> {
                     try {
@@ -351,9 +355,9 @@ public class LaunchActivity extends Activity {
         boolean factoryInstalled = isInstalled(FACTORY_PACKAGE);
         AlertDialog.Builder b = dialog()
                 .setTitle(config.optString("name", "This game") + " needs its engine")
-                .setMessage("Games run through Winlator Cmod (" + enginePackage + "), which isn't installed.\n\n"
+                .setMessage("This game runs through " + engineName() + " (" + enginePackage + "), which isn't installed.\n\n"
                         + "Open GamePorter and tap \"Download & install\" in the Engine section, "
-                        + "then open Winlator Cmod once to finish its setup.")
+                        + "then open the engine once to finish its setup.")
                 .setNegativeButton("Close", (d, w) -> finish());
         if (factoryInstalled) {
             b.setPositiveButton("Open GamePorter", (d, w) -> {

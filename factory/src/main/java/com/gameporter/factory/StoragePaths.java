@@ -45,13 +45,20 @@ public final class StoragePaths {
         return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath();
     }
 
-    /** Winlator Cmod's containers map the phone's Download folder to drive D: by default. */
-    public static String toWindowsPath(String androidPath) {
+    /**
+     * New containers in both engines map the phone's Download folder to D:. Winlator Mali
+     * also maps the whole internal storage to F:, so any folder there works.
+     */
+    public static String toWindowsPath(String androidPath, boolean internalStorageIsF) {
         if (androidPath == null) return null;
         String p = normalise(androidPath.trim());
-        String root = downloadsRoot();
-        if (p.startsWith(root + "/")) {
-            return "D:\\" + p.substring(root.length() + 1).replace('/', '\\');
+        String downloads = downloadsRoot();
+        if (p.startsWith(downloads + "/")) {
+            return "D:\\" + p.substring(downloads.length() + 1).replace('/', '\\');
+        }
+        String internal = Environment.getExternalStorageDirectory().getAbsolutePath();
+        if (internalStorageIsF && p.startsWith(internal + "/")) {
+            return "F:\\" + p.substring(internal.length() + 1).replace('/', '\\');
         }
         return null;
     }

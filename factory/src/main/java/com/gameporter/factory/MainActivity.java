@@ -46,7 +46,7 @@ import java.util.concurrent.Executors;
 
 /**
  * GamePorter's only screen:
- *  1. Engine: download/install Winlator Cmod and the "install apps" permission.
+ *  1. Engine: pick and install Winlator Mali or Cmod, and the "install apps" permission.
  *  2. New game app: name, .exe, icon, settings, then Build & install.
  *  3. Your game apps: play, edit, rebuild, remove.
  * The UI is built in code (no XML layouts) to keep the project small.
@@ -55,10 +55,16 @@ public class MainActivity extends Activity implements Installer.Listener {
 
     private static final int REQ_EXE = 1;
     private static final int REQ_ICON = 2;
-    private static final String ENGINE_LABEL = "Winlator Cmod";
+    private static final String ENGINE_TAG = "engine:";
 
-    private static final String[] SCREEN_LABELS = {"Container default", "800 × 600", "1024 × 768", "1280 × 720", "1366 × 768", "1600 × 900", "1920 × 1080", "2340 × 1080", "2960 × 1848"};
-    private static final String[] SCREEN_VALUES = {"", "800x600", "1024x768", "1280x720", "1366x768", "1600x900", "1920x1080", "2340x1080", "2960x1848"};
+    private static final String[] SCREEN_LABELS = {"Container default", "800 × 600", "1024 × 768", "1280 × 720",
+            "1280 × 800 (16:10)", "1366 × 768", "1600 × 900", "1920 × 1080", "1920 × 1200 (16:10)", "2340 × 1080",
+            "2560 × 1600 (16:10)", "2960 × 1848 (16:10)"};
+    private static final String[] SCREEN_VALUES = {"", "800x600", "1024x768", "1280x720",
+            "1280x800", "1366x768", "1600x900", "1920x1080", "1920x1200", "2340x1080",
+            "2560x1600", "2960x1848"};
+    private static final String[] FPS_LABELS = {"Off", "30 fps", "40 fps", "45 fps", "60 fps"};
+    private static final int[] FPS_VALUES = {0, 30, 40, 45, 60};
     private static final String[] DX_LABELS = {"Container default", "DXVK (DirectX 8–11 via Vulkan)", "VKD3D (DirectX 12)", "WineD3D (OpenGL, most compatible)"};
     private static final String[] DX_VALUES = {"", "dxvk", "vkd3d", "wined3d"};
     private static final String[] BOX_LABELS = {"Container default", "Stability", "Compatibility", "Intermediate", "Performance"};
@@ -81,10 +87,12 @@ public class MainActivity extends Activity implements Installer.Listener {
     // Form card
     private LinearLayout formCard;
     private TextView formTitle, winPathNote, packagePreview, buildStatus;
-    private EditText nameField, exePathField, winPathField, containerField, argsField, enginePkgField, engineActivityField;
+    private EditText nameField, exePathField, winPathField, containerField, argsField, envField, enginePkgField, engineActivityField;
     private ImageView iconPreview;
     private CheckBox fitBox, stretchBox;
-    private Spinner screenSpinner, dxSpinner, boxSpinner;
+    private Spinner screenSpinner, dxSpinner, boxSpinner, fpsSpinner, formEngineSpinner, engineSpinner;
+    private TextView engineHelp;
+    private boolean settingEngineFields;
     private LinearLayout advanced;
     private Button buildBtn, advancedBtn;
     private ProgressBar buildProgress;
@@ -148,7 +156,7 @@ public class MainActivity extends Activity implements Installer.Listener {
         TextView title = text("GamePorter", 26, true);
         root.addView(title);
         TextView subtitle = small("Turn a Windows game into its own Android app, with its own name and icon. "
-                + "Games run through Winlator Cmod.");
+                + "Games run through a Winlator engine.");
         subtitle.setPadding(0, px(2), 0, px(12));
         root.addView(subtitle);
 
@@ -162,6 +170,24 @@ public class MainActivity extends Activity implements Installer.Listener {
     private View buildEngineCard() {
         LinearLayout card = card();
         card.addView(heading("1 · Engine"));
+        TextView chip = small("This device: " + Engine.chipName() + ". Recommended: " + Engine.recommended().name + ".");
+        card.addView(chip);
+        engineSpinner = spinner(presetLabels(false));
+        engineSpinner.setSelection(indexOf(Engine.selected(this)));
+        engineSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                Engine.Preset p = Engine.PRESETS[position];
+                if (p == Engine.selected(MainActivity.this) && engineStatus.getText().length() > 0) return;
+                Engine.select(MainActivity.this, p);
+                refreshEngine();
+                if (editingPackage == null) formEngineSpinner.setSelection(position);
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+        card.addView(engineSpinner);
         engineStatus = text("", 15, false);
         card.addView(engineStatus);
 
@@ -170,9 +196,9 @@ public class MainActivity extends Activity implements Installer.Listener {
         card.addView(engineProgress, matchWrap());
 
         engineInstallBtn = button("Download & install", v -> downloadEngine());
-        engineOpenBtn = button("Open Cmod", v -> openEngine());
+        engineOpenBtn = button("Open engine", v -> openEngine());
         card.addView(row(engineInstallBtn, engineOpenBtn));
-        engineFilesBtn = button("Give Cmod \"All files access\"", v -> openEngineFileAccess());
+        engineFilesBtn = button("Give it \"All files access\"", v -> openEngineFileAccess());
         card.addView(engineFilesBtn);
 
         permissionRow = new LinearLayout(this);
@@ -183,11 +209,9 @@ public class MainActivity extends Activity implements Installer.Listener {
         permissionRow.addView(button("Allow installing apps", v -> openInstallPermission()));
         card.addView(permissionRow);
 
-        TextView help = small("First time only: after installing, open Winlator Cmod and let it finish setting up. "
-                + "Make sure it has a container (its number is in its name, e.g. \"Container-1\") and give it "
-                + "\"All files access\" so it can see your Download folder. Without these, Cmod closes "
-                + "straight away when a game app starts it.");
-        help.setPadding(0, px(8), 0, 0);
+        engineHelp = small("");
+        engineHelp.setPadding(0, px(8), 0, 0);
+        TextView help = engineHelp;
         card.addView(help);
         return card;
     }
@@ -246,7 +270,27 @@ public class MainActivity extends Activity implements Installer.Listener {
         fitBox.setOnCheckedChangeListener((b, c) -> updateIconPreview());
         card.addView(fitBox);
 
-        card.addView(label("Winlator Cmod container number"));
+        card.addView(label("Engine"));
+        formEngineSpinner = spinner(presetLabels(true));
+        formEngineSpinner.setSelection(indexOf(Engine.selected(this)));
+        formEngineSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (position < Engine.PRESETS.length && !settingEngineFields) {
+                    settingEngineFields = true;
+                    enginePkgField.setText(Engine.PRESETS[position].packageName);
+                    engineActivityField.setText(Engine.PRESETS[position].activity);
+                    settingEngineFields = false;
+                }
+                onExePathChanged();
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+        card.addView(formEngineSpinner);
+
+        card.addView(label("Container number in the engine"));
         containerField = field("1", InputType.TYPE_CLASS_NUMBER);
         containerField.setText("1");
         card.addView(containerField);
@@ -269,15 +313,23 @@ public class MainActivity extends Activity implements Installer.Listener {
         advanced.addView(label("Launch arguments"));
         argsField = field("e.g. -windowed -nointro", InputType.TYPE_CLASS_TEXT);
         advanced.addView(argsField);
+        advanced.addView(label("Frame-rate cap (DXVK 1.9 or newer)"));
+        fpsSpinner = spinner(FPS_LABELS);
+        advanced.addView(fpsSpinner);
+        advanced.addView(label("Extra environment variables"));
+        envField = field("e.g. DXVK_HUD=fps MESA_EXTENSION_MAX_YEAR=2003", InputType.TYPE_CLASS_TEXT);
+        advanced.addView(envField);
         stretchBox = checkBox("Stretch to fill the screen");
         advanced.addView(stretchBox);
-        advanced.addView(label("Engine app ID"));
-        enginePkgField = field(Game.DEFAULT_ENGINE_PACKAGE, InputType.TYPE_CLASS_TEXT);
-        enginePkgField.setText(Game.DEFAULT_ENGINE_PACKAGE);
+        advanced.addView(label("Engine app ID (for other Winlator forks)"));
+        Engine.Preset startEngine = Engine.selected(this);
+        enginePkgField = field(startEngine.packageName, InputType.TYPE_CLASS_TEXT);
+        enginePkgField.setText(startEngine.packageName);
+        enginePkgField.addTextChangedListener(watcher(this::onEngineFieldsEdited));
         advanced.addView(enginePkgField);
         advanced.addView(label("Engine game screen"));
-        engineActivityField = field(Game.DEFAULT_ENGINE_ACTIVITY, InputType.TYPE_CLASS_TEXT);
-        engineActivityField.setText(Game.DEFAULT_ENGINE_ACTIVITY);
+        engineActivityField = field(startEngine.activity, InputType.TYPE_CLASS_TEXT);
+        engineActivityField.setText(startEngine.activity);
         advanced.addView(engineActivityField);
         card.addView(advanced);
 
@@ -316,14 +368,20 @@ public class MainActivity extends Activity implements Installer.Listener {
 
     private void refreshEngine() {
         if (engineProgress.getVisibility() == View.VISIBLE) return; // download in progress
-        String version = Engine.installedVersion(this, Game.DEFAULT_ENGINE_PACKAGE);
+        Engine.Preset engine = Engine.selected(this);
+        String version = Engine.installedVersion(this, engine.packageName);
         if (version == null) {
-            engineStatus.setText("Winlator Cmod isn't installed yet.");
+            engineStatus.setText(engine.name + " isn't installed yet.");
             engineInstallBtn.setText("Download & install");
         } else {
-            engineStatus.setText("Winlator Cmod " + version + " is installed ✓");
+            engineStatus.setText(engine.name + " " + version + " is installed ✓");
             engineInstallBtn.setText("Update / reinstall");
         }
+        engineHelp.setText("Made for " + engine.forChips + ". First time only: after installing, open "
+                + engine.name + " and let it finish setting up. Make sure it has a container (its number is in "
+                + "its name, e.g. \"Container-1\") and give it \"All files access\". Without these it closes "
+                + "straight away when a game app starts it."
+                + (engine == Engine.MALI ? " In the container's DXVK settings, pick 1.10.3 so the frame-rate cap works." : ""));
         engineOpenBtn.setEnabled(version != null);
         engineFilesBtn.setEnabled(version != null);
         engineInstallBtn.setEnabled(true);
@@ -335,10 +393,11 @@ public class MainActivity extends Activity implements Installer.Listener {
             askInstallPermission();
             return;
         }
-        engineBusy("Checking GitHub for the newest Winlator Cmod…");
+        Engine.Preset engine = Engine.selected(this);
+        engineBusy("Checking GitHub for the newest " + engine.name + "…");
         worker.execute(() -> {
             try {
-                List<Engine.Asset> apks = Engine.latestApks();
+                List<Engine.Asset> apks = Engine.latestApks(engine);
                 ui.post(() -> {
                     engineIdle();
                     chooseEngineApk(apks);
@@ -385,7 +444,7 @@ public class MainActivity extends Activity implements Installer.Listener {
                     engineStatus.setText("Downloading… " + mb(done) + (t > 0 ? " of " + mb(t) : ""));
                 }));
                 ui.post(() -> engineStatus.setText("Installing…"));
-                Installer.install(this, apk, ENGINE_LABEL);
+                Installer.install(this, apk, ENGINE_TAG + Engine.selected(this).name);
                 ui.post(() -> {
                     engineIdle();
                     engineStatus.setText("Confirm the install when Android asks.");
@@ -414,20 +473,21 @@ public class MainActivity extends Activity implements Installer.Listener {
     private void engineError(String title, Exception e) {
         dialog().setTitle(title)
                 .setMessage((e == null ? "" : describe(e) + "\n\n")
-                        + "You can also download the APK yourself from the Winlator Cmod releases page and install it.")
-                .setPositiveButton("Open releases page", (d, w) -> openUrl(Engine.RELEASES_PAGE))
+                        + "You can also download the APK yourself from the engine's releases page and install it.")
+                .setPositiveButton("Open releases page", (d, w) -> openUrl(Engine.selected(this).releasesPage))
                 .setNegativeButton("Close", null).show();
     }
 
     private void openEngine() {
-        Intent i = getPackageManager().getLaunchIntentForPackage(Game.DEFAULT_ENGINE_PACKAGE);
+        Engine.Preset engine = Engine.selected(this);
+        Intent i = getPackageManager().getLaunchIntentForPackage(engine.packageName);
         if (i != null) startActivity(i);
-        else toast("Winlator Cmod isn't installed");
+        else toast(engine.name + " isn't installed");
     }
 
-    /** Cmod needs this to read your Download folder (drive D:) and the game apps' launch files. */
+    /** The engine needs this to read your game folders and the game apps' launch files. */
     private void openEngineFileAccess() {
-        Uri pkg = Uri.parse("package:" + Game.DEFAULT_ENGINE_PACKAGE);
+        Uri pkg = Uri.parse("package:" + Engine.selected(this).packageName);
         try {
             if (android.os.Build.VERSION.SDK_INT >= 30) {
                 startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkg));
@@ -504,7 +564,8 @@ public class MainActivity extends Activity implements Installer.Listener {
 
     private void onExePathChanged() {
         if (!winPathTouched) {
-            String win = StoragePaths.toWindowsPath(exePathField.getText().toString());
+            Engine.Preset engine = formEngine();
+            String win = StoragePaths.toWindowsPath(exePathField.getText().toString(), engine != null && engine.internalStorageIsF);
             settingWinPath = true;
             winPathField.setText(win == null ? "" : win);
             settingWinPath = false;
@@ -516,12 +577,15 @@ public class MainActivity extends Activity implements Installer.Listener {
         String exe = exePathField.getText().toString().trim();
         String win = winPathField.getText().toString().trim();
         if (exe.isEmpty() && win.isEmpty()) {
-            winPathNote.setText("Tip: put your game folders inside Download. Winlator Cmod sees Download as drive D:.");
+            Engine.Preset engine = formEngine();
+            winPathNote.setText(engine != null && engine.internalStorageIsF
+                    ? "Tip: Winlator Mali sees Download as D: and your whole internal storage as F:."
+                    : "Tip: put your game folders inside Download. The engine sees Download as drive D:.");
             winPathNote.setTextColor(textSecondary);
         } else if (win.isEmpty()) {
-            winPathNote.setText("This file isn't inside your Download folder, which Winlator Cmod sees as D:. "
+            winPathNote.setText("The engine can't see this folder through its default drives. "
                     + "Move the game folder into Download, or add a drive for its folder in the container's "
-                    + "settings in Cmod and type the Windows path above (e.g. F:\\MyGame\\game.exe).");
+                    + "settings in the engine and type the Windows path above (e.g. G:\\MyGame\\game.exe).");
             winPathNote.setTextColor(warn);
         } else if (!win.matches("(?i)^[A-Z]:\\\\.+")) {
             winPathNote.setText("A Windows path starts with a drive letter, like D:\\Games\\game.exe");
@@ -576,10 +640,13 @@ public class MainActivity extends Activity implements Installer.Listener {
         g.box64Preset = BOX_VALUES[boxSpinner.getSelectedItemPosition()];
         g.execArgs = argsField.getText().toString().trim();
         g.fullscreenStretched = stretchBox.isChecked();
+        g.fpsCap = FPS_VALUES[fpsSpinner.getSelectedItemPosition()];
+        g.envVars = envField.getText().toString().trim();
         String enginePkg = enginePkgField.getText().toString().trim();
         String engineAct = engineActivityField.getText().toString().trim();
-        g.enginePackage = enginePkg.isEmpty() ? Game.DEFAULT_ENGINE_PACKAGE : enginePkg;
-        g.engineActivity = engineAct.isEmpty() ? Game.DEFAULT_ENGINE_ACTIVITY : engineAct;
+        Engine.Preset fallback = Engine.selected(this);
+        g.enginePackage = enginePkg.isEmpty() ? fallback.packageName : enginePkg;
+        g.engineActivity = engineAct.isEmpty() ? fallback.activity : engineAct;
         return g;
     }
 
@@ -606,8 +673,14 @@ public class MainActivity extends Activity implements Installer.Listener {
         select(boxSpinner, BOX_VALUES, g.box64Preset);
         argsField.setText(g.execArgs);
         stretchBox.setChecked(g.fullscreenStretched);
+        fpsSpinner.setSelection(indexOf(FPS_VALUES, g.fpsCap));
+        envField.setText(g.envVars);
+        settingEngineFields = true;
         enginePkgField.setText(g.enginePackage);
         engineActivityField.setText(g.engineActivity);
+        Engine.Preset preset = Engine.byPackage(g.enginePackage);
+        formEngineSpinner.setSelection(preset != null ? indexOf(preset) : Engine.PRESETS.length);
+        settingEngineFields = false;
         iconSource = store.icon(g.packageName);
         updateIconPreview();
         updatePackagePreview();
@@ -632,8 +705,14 @@ public class MainActivity extends Activity implements Installer.Listener {
         boxSpinner.setSelection(0);
         argsField.setText("");
         stretchBox.setChecked(false);
-        enginePkgField.setText(Game.DEFAULT_ENGINE_PACKAGE);
-        engineActivityField.setText(Game.DEFAULT_ENGINE_ACTIVITY);
+        fpsSpinner.setSelection(0);
+        envField.setText("");
+        Engine.Preset engine = Engine.selected(this);
+        settingEngineFields = true;
+        enginePkgField.setText(engine.packageName);
+        engineActivityField.setText(engine.activity);
+        formEngineSpinner.setSelection(indexOf(engine));
+        settingEngineFields = false;
         iconSource = null;
         nameField.setError(null);
         winPathField.setError(null);
@@ -655,8 +734,8 @@ public class MainActivity extends Activity implements Installer.Listener {
         }
         if (Engine.installedVersion(this, g.enginePackage) == null) {
             dialog().setTitle("Engine not installed yet")
-                    .setMessage("The game app will be built, but it can't start the game until Winlator Cmod is "
-                            + "installed (section 1).")
+                    .setMessage("The game app will be built, but it can't start the game until its engine ("
+                            + g.enginePackage + ") is installed (section 1).")
                     .setPositiveButton("Build anyway", (d, w) -> buildAndInstall(g, iconFor(g)))
                     .setNegativeButton("Cancel", null).show();
             return;
@@ -727,14 +806,15 @@ public class MainActivity extends Activity implements Installer.Listener {
 
     @Override
     public void onInstallResult(String label, boolean success, String message) {
-        if (ENGINE_LABEL.equals(label)) {
+        if (label != null && label.startsWith(ENGINE_TAG)) {
+            String engineName = label.substring(ENGINE_TAG.length());
             refreshEngine();
             if (success) {
-                dialog().setTitle("Winlator Cmod installed")
+                dialog().setTitle(engineName + " installed")
                         .setMessage("Open it once now and let it finish setting up (it unpacks its Windows files, "
                                 + "which takes a minute). Allow it \"All files access\" and check it has a container. "
                                 + "Then come back here to make game apps.")
-                        .setPositiveButton("Open Winlator Cmod", (d, w) -> openEngine())
+                        .setPositiveButton("Open " + engineName, (d, w) -> openEngine())
                         .setNegativeButton("Later", null).show();
             } else {
                 engineStatus.setText(message);
@@ -905,6 +985,41 @@ public class MainActivity extends Activity implements Installer.Listener {
         Spinner s = new Spinner(this);
         s.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
         return s;
+    }
+
+    private String[] presetLabels(boolean withCustom) {
+        Engine.Preset rec = Engine.recommended();
+        String[] labels = new String[Engine.PRESETS.length + (withCustom ? 1 : 0)];
+        for (int i = 0; i < Engine.PRESETS.length; i++) {
+            Engine.Preset p = Engine.PRESETS[i];
+            labels[i] = p.name + " · " + p.forChips + (p == rec ? " · recommended" : "");
+        }
+        if (withCustom) labels[labels.length - 1] = "Custom (set the app ID in Advanced settings)";
+        return labels;
+    }
+
+    private static int indexOf(Engine.Preset preset) {
+        for (int i = 0; i < Engine.PRESETS.length; i++) if (Engine.PRESETS[i] == preset) return i;
+        return 0;
+    }
+
+    private static int indexOf(int[] values, int value) {
+        for (int i = 0; i < values.length; i++) if (values[i] == value) return i;
+        return 0;
+    }
+
+    /** The engine picked in the form, or null when it's a custom one. */
+    private Engine.Preset formEngine() {
+        int pos = formEngineSpinner == null ? 0 : formEngineSpinner.getSelectedItemPosition();
+        return pos < Engine.PRESETS.length ? Engine.PRESETS[pos] : Engine.byPackage(enginePkgField.getText().toString().trim());
+    }
+
+    private void onEngineFieldsEdited() {
+        if (settingEngineFields || formEngineSpinner == null) return;
+        Engine.Preset p = Engine.byPackage(enginePkgField.getText().toString().trim());
+        settingEngineFields = true;
+        formEngineSpinner.setSelection(p != null ? indexOf(p) : Engine.PRESETS.length);
+        settingEngineFields = false;
     }
 
     private static void select(Spinner s, String[] values, String value) {

@@ -10,6 +10,7 @@
     <!-- Lets the game app check whether the engine / GamePorter are installed. -->
     <queries>
         <package android:name="com.winlator.cmod" />
+        <package android:name="com.winlator.mali" />
         <package android:name="com.gameporter.factory" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
