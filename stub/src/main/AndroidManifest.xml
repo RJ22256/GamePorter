@@ -22,12 +22,13 @@
         android:label="GamePorter Template"
         android:theme="@android:style/Theme.Translucent.NoTitleBar">
 
+        <!-- Stays (invisibly) behind the game so it can spot Cmod quitting straight away. -->
         <activity
             android:name=".LaunchActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTask"
-            android:noHistory="true"
             android:taskAffinity="">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

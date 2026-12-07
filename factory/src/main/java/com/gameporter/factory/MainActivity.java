@@ -75,7 +75,7 @@ public class MainActivity extends Activity implements Installer.Listener {
     private ScrollView scroll;
     // Engine card
     private TextView engineStatus;
-    private Button engineInstallBtn, engineOpenBtn;
+    private Button engineInstallBtn, engineOpenBtn, engineFilesBtn;
     private ProgressBar engineProgress;
     private LinearLayout permissionRow;
     // Form card
@@ -172,6 +172,8 @@ public class MainActivity extends Activity implements Installer.Listener {
         engineInstallBtn = button("Download & install", v -> downloadEngine());
         engineOpenBtn = button("Open Cmod", v -> openEngine());
         card.addView(row(engineInstallBtn, engineOpenBtn));
+        engineFilesBtn = button("Give Cmod \"All files access\"", v -> openEngineFileAccess());
+        card.addView(engineFilesBtn);
 
         permissionRow = new LinearLayout(this);
         permissionRow.setOrientation(LinearLayout.VERTICAL);
@@ -182,8 +184,9 @@ public class MainActivity extends Activity implements Installer.Listener {
         card.addView(permissionRow);
 
         TextView help = small("First time only: after installing, open Winlator Cmod and let it finish setting up. "
-                + "Make sure it has a container (the first one is number 1) and allow it \"All files access\" "
-                + "so it can see your Download folder.");
+                + "Make sure it has a container (its number is in its name, e.g. \"Container-1\") and give it "
+                + "\"All files access\" so it can see your Download folder. Without these, Cmod closes "
+                + "straight away when a game app starts it.");
         help.setPadding(0, px(8), 0, 0);
         card.addView(help);
         return card;
@@ -322,6 +325,7 @@ public class MainActivity extends Activity implements Installer.Listener {
             engineInstallBtn.setText("Update / reinstall");
         }
         engineOpenBtn.setEnabled(version != null);
+        engineFilesBtn.setEnabled(version != null);
         engineInstallBtn.setEnabled(true);
         permissionRow.setVisibility(getPackageManager().canRequestPackageInstalls() ? View.GONE : View.VISIBLE);
     }
@@ -419,6 +423,19 @@ public class MainActivity extends Activity implements Installer.Listener {
         Intent i = getPackageManager().getLaunchIntentForPackage(Game.DEFAULT_ENGINE_PACKAGE);
         if (i != null) startActivity(i);
         else toast("Winlator Cmod isn't installed");
+    }
+
+    /** Cmod needs this to read your Download folder (drive D:) and the game apps' launch files. */
+    private void openEngineFileAccess() {
+        Uri pkg = Uri.parse("package:" + Game.DEFAULT_ENGINE_PACKAGE);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkg));
+                return;
+            }
+        } catch (Exception ignored) {
+        }
+        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg));
     }
 
     private void askInstallPermission() {

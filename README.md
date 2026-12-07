@@ -81,7 +81,18 @@ These override the container's settings for this game only. Leave them on *Conta
 
 ## Troubleshooting
 
-**The game app opens, then nothing happens.** Cmod closes straight away when the container number doesn't exist. Open Cmod, check the container's number, then edit the game in GamePorter and rebuild it. Also check that Cmod has finished its first-run setup.
+**Cmod's splash flashes and the game app closes.** Cmod quits without a message when:
+
+- it has no container with that number
+- it can't read the launch file in `Download/GamePorter/` because it doesn't have **All files access**
+- it hasn't finished its first-time setup
+
+The game app spots this and shows a help screen with buttons to:
+- give Cmod file access
+- change the container number (new containers are named like `Container-1`)
+- open Cmod
+
+Changing the number there is saved in the game app straight away. Also change it in GamePorter so it sticks when you rebuild.
 
 **Cmod starts but says it can't find the game.** Check that the game sits inside Download and that Cmod has *All files access*. For a game somewhere else, such as an SD card, add a drive for that folder in the container's settings in Cmod, then type the matching Windows path (e.g. `F:\MyGame\game.exe`).
 
