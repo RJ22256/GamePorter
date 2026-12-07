@@ -72,7 +72,7 @@ These override the container's settings for this game only. Leave them on *Conta
 
 | Setting | What it does |
 |---|---|
-| Screen resolution | The resolution Wine's desktop runs at |
+| Screen resolution | The resolution Wine's desktop runs at, from 800 × 600 up to 2340 × 1080 (phone) and 2960 × 1848 (tablet) |
 | DirectX translation | DXVK (DX8–11 → Vulkan), VKD3D (DX12), or WineD3D (OpenGL, most compatible) |
 | Box64 preset | Trade-off between speed and compatibility for x86 → ARM translation |
 | Launch arguments | Extra command-line options for the game, e.g. `-windowed` |

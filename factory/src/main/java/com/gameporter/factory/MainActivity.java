@@ -57,8 +57,8 @@ public class MainActivity extends Activity implements Installer.Listener {
     private static final int REQ_ICON = 2;
     private static final String ENGINE_LABEL = "Winlator Cmod";
 
-    private static final String[] SCREEN_LABELS = {"Container default", "800 × 600", "1024 × 768", "1280 × 720", "1366 × 768", "1600 × 900", "1920 × 1080"};
-    private static final String[] SCREEN_VALUES = {"", "800x600", "1024x768", "1280x720", "1366x768", "1600x900", "1920x1080"};
+    private static final String[] SCREEN_LABELS = {"Container default", "800 × 600", "1024 × 768", "1280 × 720", "1366 × 768", "1600 × 900", "1920 × 1080", "2340 × 1080", "2960 × 1848"};
+    private static final String[] SCREEN_VALUES = {"", "800x600", "1024x768", "1280x720", "1366x768", "1600x900", "1920x1080", "2340x1080", "2960x1848"};
     private static final String[] DX_LABELS = {"Container default", "DXVK (DirectX 8–11 via Vulkan)", "VKD3D (DirectX 12)", "WineD3D (OpenGL, most compatible)"};
     private static final String[] DX_VALUES = {"", "dxvk", "vkd3d", "wined3d"};
     private static final String[] BOX_LABELS = {"Container default", "Stability", "Compatibility", "Intermediate", "Performance"};
