@@ -46,9 +46,10 @@ public class GameApkBuildTest {
 
         ApkVerifier.Result result = new ApkVerifier.Builder(signed).build().verify();
         assertTrue("Signature errors: " + result.getErrors(), result.isVerified());
-        assertTrue(result.isVerifiedUsingV2Scheme());
-        assertTrue(result.isVerifiedUsingV3Scheme());
-        System.out.println("apksig: verified v2+v3, package " + spec.packageName);
+        // With minSdk 29 apksig checks only the newest scheme the device range supports (v3).
+        assertTrue("v3 signature not verified", result.isVerifiedUsingV3Scheme());
+        System.out.println("apksig: verified (v2=" + result.isVerifiedUsingV2Scheme()
+                + ", v3=" + result.isVerifiedUsingV3Scheme() + "), package " + spec.packageName);
 
         File aapt2 = findAapt2();
         if (aapt2 == null) {
