@@ -66,6 +66,15 @@ android {
 dependencies {
     // Google's APK signing library (the same code that powers `apksigner`).
     implementation 'com.android.tools.build:apksig:8.7.3'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.withType(Test).configureEach {
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        showStandardStreams true
+        exceptionFormat 'full'
+    }
 }
 
 def copyTemplateApk = tasks.register('copyTemplateApk', Sync) {

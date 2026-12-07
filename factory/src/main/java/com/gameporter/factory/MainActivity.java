@@ -111,6 +111,7 @@ public class MainActivity extends Activity implements Installer.Listener {
         error = 0xFFE5484D;
         cardColour = dark ? 0xFF1E1F24 : 0xFFFFFFFF;
         setContentView(buildUi());
+        if (getActionBar() != null) getActionBar().hide(); // the screen has its own title
         Installer.setListener(this);
         updateIconPreview();
         updatePackagePreview();

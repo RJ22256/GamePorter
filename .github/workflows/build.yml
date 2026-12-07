@@ -11,9 +11,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -39,10 +39,10 @@ jobs:
             echo "::warning::No KEYSTORE_BASE64 secret, so this build uses a temporary key. Uninstall the old GamePorter before installing this one."
           fi
 
-      - name: Build APK
+      - name: Build APK and test the game-app builder
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :factory:assembleRelease
+          ./gradlew --no-daemon :factory:assembleRelease :factory:testReleaseUnitTest
           mkdir -p out
           cp factory/build/outputs/apk/release/*.apk out/GamePorter.apk
 
