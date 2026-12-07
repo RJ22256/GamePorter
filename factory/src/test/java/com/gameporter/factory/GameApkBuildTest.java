@@ -7,14 +7,14 @@ import com.android.apksig.ApkVerifier;
 
 import org.junit.Test;
 
-import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
-
-import javax.imageio.ImageIO;
+import java.util.zip.CRC32;
+import java.util.zip.DeflaterOutputStream;
+import java.io.DataOutputStream;
 
 /**
  * Runs the whole on-phone pipeline on the real template APK (on the JVM), then checks
@@ -36,12 +36,7 @@ public class GameApkBuildTest {
         spec.versionCode = (int) (System.currentTimeMillis() / 60_000L);
         spec.gameJson = "{\"name\":\"Hollow Knight: Silksong\",\"windowsExePath\":\"D:\\\\Games\\\\Silksong\\\\Hollow Knight Silksong.exe\",\"containerId\":1}"
                 .getBytes(StandardCharsets.UTF_8);
-        spec.icons = (role, w, h) -> {
-            BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            ImageIO.write(img, "png", out);
-            return out.toByteArray();
-        };
+        spec.icons = (role, w, h) -> solidPng(w, h, "fg".equals(role) ? 0xFF2050E0 : 0xFF000000);
 
         File unsigned = new File(dir, "unsigned.apk");
         File signed = new File(dir, "signed.apk");
@@ -70,6 +65,44 @@ public class GameApkBuildTest {
         assertTrue(badging, badging.contains("versionCode='" + spec.versionCode + "'"));
         assertTrue(badging, badging.contains("application-label:'" + label + "'"));
         assertTrue(badging, badging.contains("launchable-activity: name='com.gameporter.stub.LaunchActivity'"));
+    }
+
+    /** Minimal RGBA PNG writer (the unit-test classpath has no java.awt). */
+    private static byte[] solidPng(int w, int h, int argb) throws java.io.IOException {
+        ByteArrayOutputStream raw = new ByteArrayOutputStream();
+        try (DeflaterOutputStream z = new DeflaterOutputStream(raw)) {
+            byte[] rowBytes = new byte[1 + w * 4];
+            for (int x = 0; x < w; x++) {
+                rowBytes[1 + x * 4] = (byte) (argb >> 16);
+                rowBytes[2 + x * 4] = (byte) (argb >> 8);
+                rowBytes[3 + x * 4] = (byte) argb;
+                rowBytes[4 + x * 4] = (byte) (argb >>> 24);
+            }
+            for (int y = 0; y < h; y++) z.write(rowBytes);
+        }
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
+        DataOutputStream d = new DataOutputStream(png);
+        d.write(new byte[]{(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'});
+        ByteArrayOutputStream ihdr = new ByteArrayOutputStream();
+        DataOutputStream i = new DataOutputStream(ihdr);
+        i.writeInt(w);
+        i.writeInt(h);
+        i.write(new byte[]{8, 6, 0, 0, 0});
+        chunk(d, "IHDR", ihdr.toByteArray());
+        chunk(d, "IDAT", raw.toByteArray());
+        chunk(d, "IEND", new byte[0]);
+        return png.toByteArray();
+    }
+
+    private static void chunk(DataOutputStream d, String type, byte[] data) throws java.io.IOException {
+        byte[] t = type.getBytes(StandardCharsets.US_ASCII);
+        d.writeInt(data.length);
+        d.write(t);
+        d.write(data);
+        CRC32 crc = new CRC32();
+        crc.update(t);
+        crc.update(data);
+        d.writeInt((int) crc.getValue());
     }
 
     private static File findAapt2() {
