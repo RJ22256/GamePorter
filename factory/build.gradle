@@ -1,0 +1,91 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Signing key for GamePorter itself. CI writes keystore/keystore.properties from
+// repo secrets (see .github/workflows/build.yml); without it the debug key is used.
+def ksProps = new Properties()
+def ksFile = rootProject.file('keystore/keystore.properties')
+if (ksFile.exists()) {
+    ksFile.withInputStream { ksProps.load(it) }
+}
+
+// The template game app is built first and copied in here as assets/template.apk.
+def templateAssetsDir = layout.buildDirectory.dir('generated/templateAssets').get().asFile
+
+android {
+    namespace 'com.gameporter.factory'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.gameporter.factory'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        gameporter {
+            if (ksFile.exists()) {
+                storeFile file(ksProps['storeFile'])
+                storePassword ksProps['storePassword']
+                keyAlias ksProps['keyAlias']
+                keyPassword ksProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ksFile.exists() ? signingConfigs.gameporter : signingConfigs.debug
+        }
+        debug {
+            signingConfig ksFile.exists() ? signingConfigs.gameporter : signingConfigs.debug
+        }
+    }
+
+    sourceSets {
+        main {
+            assets.srcDir(templateAssetsDir)
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    // Google's APK signing library (the same code that powers `apksigner`).
+    implementation 'com.android.tools.build:apksig:8.7.3'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.withType(Test).configureEach {
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        showStandardStreams true
+        exceptionFormat 'full'
+    }
+}
+
+def copyTemplateApk = tasks.register('copyTemplateApk', Sync) {
+    dependsOn ':stub:assembleRelease'
+    from(project(':stub').layout.buildDirectory.dir('outputs/apk/release')) {
+        include '*.apk'
+        rename { 'template.apk' }
+    }
+    into templateAssetsDir
+}
+
+tasks.named('preBuild').configure {
+    dependsOn copyTemplateApk
+}

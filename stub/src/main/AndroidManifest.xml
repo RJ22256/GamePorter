@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Template for every generated game app.
+  "GamePorter Template" is a placeholder label and the package name
+  (com.gameporter.template, set in build.gradle) is a placeholder too:
+  GamePorter rewrites both inside the compiled APK for each game.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Lets the game app check whether the engine / GamePorter are installed. -->
+    <queries>
+        <package android:name="com.winlator.cmod" />
+        <package android:name="com.winlator.mali" />
+        <package android:name="com.gameporter.factory" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="GamePorter Template"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar">
+
+        <!-- Stays (invisibly) behind the game so it can spot Cmod quitting straight away. -->
+        <activity
+            android:name=".LaunchActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
