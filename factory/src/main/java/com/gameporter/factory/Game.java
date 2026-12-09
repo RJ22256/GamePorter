@@ -75,9 +75,9 @@ public final class Game {
         JSONObject extras = new JSONObject();
         if (!screenSize.isEmpty()) extras.put("screenSize", screenSize);
         if (!dxwrapper.isEmpty()) {
-            // Winlator Mali has one combined "DXVK+VKD3D" choice; plain "vkd3d" means nothing to it.
-            boolean mali = preset == Engine.MALI;
-            extras.put("dxwrapper", mali && dxwrapper.equals("vkd3d") ? "dxvk+vkd3d" : dxwrapper);
+            // WinSys and Winlator Mali have one combined "DXVK+VKD3D" choice; plain "vkd3d" means nothing to them.
+            boolean combined = preset != null && preset.combinedDxvkVkd3d;
+            extras.put("dxwrapper", combined && dxwrapper.equals("vkd3d") ? "dxvk+vkd3d" : dxwrapper);
         }
         if (!box64Preset.isEmpty()) extras.put("box64Preset", box64Preset);
         if (!execArgs.isEmpty()) extras.put("execArgs", execArgs);

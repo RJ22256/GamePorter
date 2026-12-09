@@ -25,6 +25,8 @@ import java.util.Locale;
  * The Windows runtimes the game apps can hand off to. Both are open-source Winlator
  * forks whose game screen accepts a ".desktop" shortcut from other apps:
  *
+ *  - WinSys: our own tablet build of Winlator Ludashi (github.com/RJ22256/WinSys), tuned for
+ *    16:10 Mali tablets, with per-game shader precompile.
  *  - Winlator Mali: tuned for Mali GPUs (MediaTek Dimensity, Exynos, Tensor). Emulates the
  *    BCn texture formats Mali lacks, which is what breaks DXVK on those chips.
  *  - Winlator Cmod: tuned for Snapdragon/Adreno (Turnip drivers).
@@ -43,9 +45,11 @@ public final class Engine {
         public final String releasesPage;
         /** New containers map the whole internal storage to F: (as well as Download to D:). */
         public final boolean internalStorageIsF;
+        /** DXVK and VKD3D are one combined "dxvk+vkd3d" choice in this engine. */
+        public final boolean combinedDxvkVkd3d;
 
         Preset(String id, String name, String forChips, String packageName, String activity,
-               String repo, boolean internalStorageIsF) {
+               String repo, boolean internalStorageIsF, boolean combinedDxvkVkd3d) {
             this.id = id;
             this.name = name;
             this.forChips = forChips;
@@ -54,14 +58,17 @@ public final class Engine {
             this.releasesApi = "https://api.github.com/repos/" + repo + "/releases/latest";
             this.releasesPage = "https://github.com/" + repo + "/releases";
             this.internalStorageIsF = internalStorageIsF;
+            this.combinedDxvkVkd3d = combinedDxvkVkd3d;
         }
     }
 
+    public static final Preset WINSYS = new Preset("winsys", "WinSys", "16:10 tablets with Mali GPUs (e.g. Galaxy Tab S10 Ultra)",
+            "com.winsys", "com.winlator.cmod.XServerDisplayActivity", "RJ22256/WinSys", true, true);
     public static final Preset MALI = new Preset("mali", "Winlator Mali", "MediaTek, Exynos, Tensor (Mali GPUs)",
-            "com.winlator.mali", "com.winlator.cmod.XServerDisplayActivity", "GunaCharanTeja/WinlatorMali", true);
+            "com.winlator.mali", "com.winlator.cmod.XServerDisplayActivity", "GunaCharanTeja/WinlatorMali", true, true);
     public static final Preset CMOD = new Preset("cmod", "Winlator Cmod", "Snapdragon (Adreno GPUs)",
-            "com.winlator.cmod", "com.winlator.cmod.XServerDisplayActivity", "coffincolors/winlator", false);
-    public static final Preset[] PRESETS = {MALI, CMOD};
+            "com.winlator.cmod", "com.winlator.cmod.XServerDisplayActivity", "coffincolors/winlator", false, false);
+    public static final Preset[] PRESETS = {WINSYS, MALI, CMOD};
 
     public static final class Asset {
         public final String name;
@@ -98,7 +105,7 @@ public final class Engine {
     }
 
     public static Preset recommended() {
-        return deviceHasAdreno() ? CMOD : MALI;
+        return deviceHasAdreno() ? CMOD : WINSYS;
     }
 
     public static Preset selected(Context context) {

@@ -58,7 +58,7 @@ public class MainActivity extends Activity implements Installer.Listener {
     private static final String ENGINE_TAG = "engine:";
 
     private static final String[] SCREEN_LABELS = {"Container default", "800 × 600", "1024 × 768", "1280 × 720",
-            "1280 × 800 (16:10)", "1366 × 768", "1600 × 900", "1920 × 1080", "1920 × 1200 (16:10)", "2340 × 1080",
+            "1280 × 800 (16:10)", "1366 × 768", "1600 × 900", "1920 × 1080", "1920 × 1200 (1200p, fills 16:10)", "2340 × 1080",
             "2560 × 1600 (16:10)", "2960 × 1848 (16:10)"};
     private static final String[] SCREEN_VALUES = {"", "800x600", "1024x768", "1280x720",
             "1280x800", "1366x768", "1600x900", "1920x1080", "1920x1200", "2340x1080",
@@ -381,7 +381,8 @@ public class MainActivity extends Activity implements Installer.Listener {
                 + engine.name + " and let it finish setting up. Make sure it has a container (its number is in "
                 + "its name, e.g. \"Container-1\") and give it \"All files access\". Without these it closes "
                 + "straight away when a game app starts it."
-                + (engine == Engine.MALI ? " In the container's DXVK settings, pick 1.10.3 so the frame-rate cap works." : ""));
+                + (engine == Engine.MALI ? " In the container's DXVK settings, pick 1.10.3 so the frame-rate cap works." : "")
+                + (engine == Engine.WINSYS ? " New WinSys containers default to 1920 × 1200 and precompile each game's shaders from its second launch on." : ""));
         engineOpenBtn.setEnabled(version != null);
         engineFilesBtn.setEnabled(version != null);
         engineInstallBtn.setEnabled(true);
@@ -579,7 +580,7 @@ public class MainActivity extends Activity implements Installer.Listener {
         if (exe.isEmpty() && win.isEmpty()) {
             Engine.Preset engine = formEngine();
             winPathNote.setText(engine != null && engine.internalStorageIsF
-                    ? "Tip: Winlator Mali sees Download as D: and your whole internal storage as F:."
+                    ? "Tip: " + engine.name + " sees Download as D: and your whole internal storage as F:."
                     : "Tip: put your game folders inside Download. The engine sees Download as drive D:.");
             winPathNote.setTextColor(textSecondary);
         } else if (win.isEmpty()) {

@@ -12,13 +12,14 @@ GamePorter then builds a small Android app for that game and installs it. The ga
 
 | Engine | For | Why |
 |---|---|---|
+| **[WinSys](https://github.com/RJ22256/WinSys)** | 16:10 tablets with Mali GPUs, e.g. Galaxy Tab S10 Ultra | Our own build of Winlator Ludashi: defaults to 1920 × 1200, caches decoded textures and precompiles each game's shaders while it loads |
 | **[Winlator Mali](https://github.com/GunaCharanTeja/WinlatorMali)** | MediaTek Dimensity, Exynos, Tensor (Mali GPUs) | Emulates the BCn texture formats Mali GPUs lack, which is what breaks DXVK on Cmod |
 | **[Winlator Cmod](https://github.com/coffincolors/winlator)** | Snapdragon (Adreno GPUs) | Tuned for Adreno with Turnip drivers |
 
-GamePorter detects your chip and recommends one. Official Winlator also supports Mali GPUs, but other apps can't start games in it, so GamePorter can't use it.
+GamePorter detects your chip and recommends one (WinSys on Mali, Cmod on Snapdragon). Official Winlator also supports Mali GPUs, but other apps can't start games in it, so GamePorter can't use it.
 
 ```
- GamePorter ──builds──▶  "Hollow Knight" app  ──tap──▶  Winlator Mali/Cmod  ──▶  game
+ GamePorter ──builds──▶  "Hollow Knight" app  ──tap──▶  WinSys / Winlator  ──▶  game
  (this repo)             (tiny, own icon/name)          (shared engine,
                                                          installed once)
 ```

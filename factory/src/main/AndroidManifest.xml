@@ -8,6 +8,7 @@
     <queries>
         <package android:name="com.winlator.cmod" />
         <package android:name="com.winlator.mali" />
+        <package android:name="com.winsys" />
         <!-- Makes launcher apps (the engine, your game apps) visible to GamePorter. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
